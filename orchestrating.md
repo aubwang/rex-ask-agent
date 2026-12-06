@@ -51,7 +51,7 @@ may-edit flag.
 - Another agent reviews a worker's diff only if the user asks: then a
   different agent from the one that wrote it, once. Don't loop reviewer and
   fixer.
-- Once a worker's work is merged or dropped, close its pane (save a Codex
-  worker's session ID first, as in SKILL.md) and remove its worktree:
+- Once a worker's work is merged or dropped, close its pane if it failed
+  and is still open, and remove its worktree:
   `git worktree remove WT` (`--force` for a dropped one, then
   `git branch -D NAME`).
