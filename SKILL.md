@@ -5,9 +5,8 @@ description: Use when the user asks another coding agent (Codex/GPT, Claude, Gem
 
 # Asking another agent, in Rex
 
-Never drive an agent's interactive TUI. A pane needs Rex: if `$REX_BLOCK`
-is unset and you need one, say so and stop. If the user didn't name an
-agent, ask which.
+Never drive an agent's interactive TUI. A pane needs a reachable Rex server.
+If the user didn't name an agent, ask which.
 
 For agents that make changes, read [orchestrating.md](orchestrating.md) too.
 
@@ -56,6 +55,10 @@ Never put secrets in a prompt: it shows in the pane and in `ps`.
 
 ## Running it
 
+Prefer a new tab in the intended project session. Pass its full ID as
+`SESSION`. If Rex says the caller's pane is ambiguous, choose an explicitly
+identified project session or use a dedicated one-off session as shown below.
+
 ```sh
 D=$(mktemp -d)   # one per agent and run, outside the repository
 # write $D/prompt.md ($D/read.json for agy), and $D/run.sh:
@@ -64,7 +67,7 @@ D=$(mktemp -d)   # one per agent and run, outside the repository
 #   unset REX_BLOCK REX_SERVER REX_SESSION
 #   <the agent's command> || exit
 #   [ -s "$D/answer.md" ]
-rex run -c "$PWD" --label "Gemini: review auth" --focus=false --json --wait -- \
+rex run -s "$SESSION" -c "$PWD" --label "Gemini: review auth" --focus=false --json --wait -- \
   bash -o pipefail "$D/run.sh"
 ```
 
@@ -83,6 +86,29 @@ rex run -c "$PWD" --label "Gemini: review auth" --focus=false --json --wait -- \
   Without a background mode, drop `--wait`, add
   `trap 's=$?; echo $s > "$D/exit.tmp"; mv "$D/exit.tmp" "$D/exit"' EXIT`
   after the `D=` line of `run.sh`, and poll for `$D/exit`.
+
+### Dedicated one-off session
+
+Launch the review as the first command. A bare `rex new` starts an interactive
+shell, which survives a review launched later in a second tab.
+
+```sh
+rex new review-auth -c "$PWD" --window "Gemini: review auth" --json -- \
+  bash -o pipefail "$D/run.sh"
+```
+
+Save the returned `session_id` and `initial_windows[0].block_ids[0]`.
+`rex new` returns immediately. Use the exit-file trap above to collect the
+review status, including for fast exits. If the pane exits before writing
+the file, inspect its state and report the launch failure.
+
+After collecting the answer (or capturing a failure), run
+`rex block ls -s "$SESSION" --json` with the **session ID from this launch**.
+If the session is gone, cleanup is complete. If it has no panes, or its
+only pane is the finished review pane, run `rex session kill "$SESSION"`.
+Rex can retain an empty session after the last tab closes. If someone added
+another pane, leave the session and close only the finished review pane if
+it still exists. Never apply session cleanup to a pre-existing project session.
 
 ## Follow-ups
 

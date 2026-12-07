@@ -29,8 +29,8 @@ Update with `npx skills update rex-ask-agent`.
 
 ## Requirements
 
-- [Rex](https://www.superlogical.com/rex), with the calling agent running in a
-  Rex pane.
+- [Rex](https://www.superlogical.com/rex) with a reachable server. Reviews
+  can run in a project tab or in a temporary session that the caller cleans up.
 - The CLIs of the agents you want to ask, logged in: Codex, Claude Code,
   Antigravity (`agy`) or OpenCode.
 - bash (3.2 or newer) and git.
